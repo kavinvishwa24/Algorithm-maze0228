@@ -260,6 +260,24 @@ engine.states.register(GameStates.PLAYING, {
     }
 
     maze.updateLayout(eng.width, eng.height);
+    maze.update(dt);
+
+    if (maze.checkSwitch(player.gridX, player.gridY)) {
+      audio.playClick();
+      setStatus('Switch activated! Locked pathways are now open.');
+    }
+
+    if (maze.hitsObstacle(player.x, player.y, player.radius)) {
+      isExecuting = false;
+      execIndex = -1;
+      player.cancelCommand();
+      player.gridX = maze.startCell.col;
+      player.gridY = maze.startCell.row;
+      player.syncToMaze();
+      audio.playError();
+      setStatus('Hit by moving obstacle! Returned to start.', 'error');
+      renderCommandQueue();
+    }
 
     if (!goalReached && maze.isGoal(player.gridX, player.gridY)) {
       goalReached = true;

@@ -9,13 +9,22 @@ const LEVEL_MAPS = {
     [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
   ],
   2: [
-    [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
-    [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1],
-    [1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 1, 0, 1],
-    [1, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1],
-    [1, 0, 1, 0, 1, 1, 1, 1, 1, 0, 1, 1, 1],
-    [1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 2, 1],
-    [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1],
+    [1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1],
+    [1, 0, 1, 3, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1],
+    [1, 0, 1, 1, 1, 1, 1, 0, 1, 0, 1, 4, 1, 0, 1],
+    [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1],
+    [1, 1, 1, 0, 1, 1, 1, 1, 1, 0, 1, 0, 1, 0, 1],
+    [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 1],
+    [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+  ],
+};
+
+const LEVEL_OBSTACLES = {
+  2: [
+    { col: 5, row: 5, minCol: 3, maxCol: 8, speed: 2.2, dir: 1 },
+    { col: 13, row: 3, minRow: 1, maxRow: 6, speed: 1.8, dir: 1 },
   ],
 };
 
@@ -32,6 +41,53 @@ export class Maze {
     this.offsetX = 0;
     this.offsetY = 0;
     this.startCell = { col: 1, row: 1 };
+    this.switchesActivated = false;
+    this.obstacles = (LEVEL_OBSTACLES[level] || []).map((o) => ({ ...o }));
+  }
+
+  update(dt) {
+    for (const obs of this.obstacles) {
+      if (obs.minCol !== undefined) {
+        obs.col += obs.speed * obs.dir * dt;
+        if (obs.col >= obs.maxCol) {
+          obs.col = obs.maxCol;
+          obs.dir = -1;
+        } else if (obs.col <= obs.minCol) {
+          obs.col = obs.minCol;
+          obs.dir = 1;
+        }
+      } else if (obs.minRow !== undefined) {
+        obs.row += obs.speed * obs.dir * dt;
+        if (obs.row >= obs.maxRow) {
+          obs.row = obs.maxRow;
+          obs.dir = -1;
+        } else if (obs.row <= obs.minRow) {
+          obs.row = obs.minRow;
+          obs.dir = 1;
+        }
+      }
+    }
+  }
+
+  checkSwitch(col, row) {
+    if (this.switchesActivated) return false;
+    if (this.grid[row]?.[col] === 3) {
+      this.switchesActivated = true;
+      return true;
+    }
+    return false;
+  }
+
+  hitsObstacle(x, y, radius) {
+    const obsRadius = this.cellSize * 0.28;
+    for (const obs of this.obstacles) {
+      const pos = this.gridToWorld(obs.col, obs.row);
+      const dist = Math.hypot(x - pos.x, y - pos.y);
+      if (dist < radius + obsRadius) {
+        return true;
+      }
+    }
+    return false;
   }
 
   /**
@@ -50,7 +106,8 @@ export class Maze {
     if (row < 0 || row >= this.rows || col < 0 || col >= this.cols) {
       return true;
     }
-    return this.grid[row][col] === 1;
+    const cell = this.grid[row][col];
+    return cell === 1 || (cell === 4 && !this.switchesActivated);
   }
 
   isGoal(col, row) {
@@ -151,6 +208,26 @@ export class Maze {
             ctx.strokeRect(x + 3.5, y + 3.5, s - 7, s - 7);
           }
 
+          // Switch tile (3)
+          if (cell === 3) {
+            ctx.beginPath();
+            ctx.arc(x + s / 2, y + s / 2, s * 0.26, 0, Math.PI * 2);
+            ctx.fillStyle = this.switchesActivated ? '#38bdf8' : '#f59e0b';
+            ctx.fill();
+            ctx.strokeStyle = '#fef3c7';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+          }
+
+          // Locked pathway tile (4)
+          if (cell === 4 && !this.switchesActivated) {
+            ctx.fillStyle = 'rgba(239, 68, 68, 0.28)';
+            ctx.fillRect(x + 2, y + 2, s - 4, s - 4);
+            ctx.strokeStyle = '#ef4444';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(x + 3, y + 3, s - 6, s - 6);
+          }
+
           // Destination tile
           if (cell === 2) {
             const pulse = 0.8 + 0.2 * Math.sin(time * 4);
@@ -166,6 +243,18 @@ export class Maze {
           }
         }
       }
+    }
+
+    // Moving obstacles
+    for (const obs of this.obstacles) {
+      const pos = this.gridToWorld(obs.col, obs.row);
+      ctx.beginPath();
+      ctx.arc(pos.x, pos.y, s * 0.28, 0, Math.PI * 2);
+      ctx.fillStyle = '#ef4444';
+      ctx.fill();
+      ctx.strokeStyle = '#fecaca';
+      ctx.lineWidth = 2;
+      ctx.stroke();
     }
   }
 }
