@@ -2,6 +2,8 @@ import { GameEngine } from './engine/GameEngine.js';
 import { GameStates } from './engine/StateManager.js';
 import { AudioManager } from './engine/AudioManager.js';
 import { AnimatedBackground } from './engine/AnimatedBackground.js';
+import { Maze } from './game/Maze.js';
+import { Player } from './game/Player.js';
 
 const canvas = document.getElementById('game-canvas');
 const engine = new GameEngine(canvas);
@@ -23,13 +25,8 @@ const btnCloseSettings = document.getElementById('btn-close-settings');
 const levelButtons = document.querySelectorAll('.level-btn');
 
 let selectedLevel = 1;
-
-const player = {
-  x: 0,
-  y: 0,
-  radius: 16,
-  speed: 260,
-};
+let maze = null;
+let player = null;
 
 function syncSoundUI() {
   const label = audio.enabled ? 'ON' : 'OFF';
@@ -108,8 +105,9 @@ engine.states.register(GameStates.MENU, {
 engine.states.register(GameStates.PLAYING, {
   enter({ level = selectedLevel } = {}) {
     selectedLevel = level;
-    player.x = engine.width / 2;
-    player.y = engine.height / 2;
+    maze = new Maze(selectedLevel);
+    maze.updateLayout(engine.width, engine.height);
+    player = new Player(maze);
   },
   update(dt, eng) {
     if (eng.input.wasKeyPressed('Escape') || eng.input.wasKeyPressed('KeyP')) {
@@ -118,43 +116,22 @@ engine.states.register(GameStates.PLAYING, {
       return;
     }
 
-    let dx = 0;
-    let dy = 0;
-    if (eng.input.isKeyDown('KeyW') || eng.input.isKeyDown('ArrowUp')) dy -= 1;
-    if (eng.input.isKeyDown('KeyS') || eng.input.isKeyDown('ArrowDown')) dy += 1;
-    if (eng.input.isKeyDown('KeyA') || eng.input.isKeyDown('ArrowLeft')) dx -= 1;
-    if (eng.input.isKeyDown('KeyD') || eng.input.isKeyDown('ArrowRight')) dx += 1;
-
-    if (dx !== 0 || dy !== 0) {
-      const len = Math.hypot(dx, dy);
-      player.x += (dx / len) * player.speed * dt;
-      player.y += (dy / len) * player.speed * dt;
-    }
-
-    player.x = Math.max(player.radius, Math.min(eng.width - player.radius, player.x));
-    player.y = Math.max(player.radius, Math.min(eng.height - player.radius, player.y));
+    maze.updateLayout(eng.width, eng.height);
+    player.update(dt, eng.input);
   },
   render(ctx, eng) {
-    ctx.fillStyle = '#0f172a';
+    ctx.fillStyle = '#060913';
     ctx.fillRect(0, 0, eng.width, eng.height);
 
-    ctx.beginPath();
-    ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
-    ctx.fillStyle = '#38bdf8';
-    ctx.fill();
-
-    ctx.beginPath();
-    ctx.arc(eng.input.mouse.x, eng.input.mouse.y, 6, 0, Math.PI * 2);
-    ctx.strokeStyle = '#f472b6';
-    ctx.lineWidth = 2;
-    ctx.stroke();
+    maze.render(ctx);
+    player.render(ctx);
 
     ctx.fillStyle = '#94a3b8';
     ctx.font = '14px system-ui, sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
     ctx.fillText(
-      `Level ${selectedLevel} (${eng.width}x${eng.height}) — WASD/Arrows to move, Esc/P to pause`,
+      `Level ${selectedLevel} | Grid: (${player.gridX}, ${player.gridY}) | State: ${player.state} | Esc/P: Pause`,
       16,
       16
     );
