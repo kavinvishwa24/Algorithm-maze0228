@@ -24,9 +24,80 @@ const btnCloseInstructions = document.getElementById('btn-close-instructions');
 const btnCloseSettings = document.getElementById('btn-close-settings');
 const levelButtons = document.querySelectorAll('.level-btn');
 
+const commandHud = document.getElementById('command-hud');
+const commandQueueEl = document.getElementById('command-queue');
+const cmdButtons = document.querySelectorAll('.cmd-btn[data-cmd]');
+const btnExecute = document.getElementById('btn-execute');
+const btnClear = document.getElementById('btn-clear');
+
 let selectedLevel = 1;
 let maze = null;
 let player = null;
+
+const commandQueue = [];
+let isExecuting = false;
+let execIndex = -1;
+
+const CMD_LABELS = {
+  MOVE: 'Move Forward',
+  LEFT: 'Turn Left',
+  RIGHT: 'Turn Right',
+  JUMP: 'Jump',
+};
+
+function renderCommandQueue() {
+  commandQueueEl.innerHTML = '';
+  if (commandQueue.length === 0) {
+    const placeholder = document.createElement('span');
+    placeholder.className = 'queue-placeholder';
+    placeholder.textContent = 'Add commands below...';
+    commandQueueEl.appendChild(placeholder);
+    return;
+  }
+
+  commandQueue.forEach((cmd, idx) => {
+    const chip = document.createElement('span');
+    chip.className = 'queue-chip' + (isExecuting && idx === execIndex ? ' active' : '');
+    chip.textContent = `${idx + 1}. ${CMD_LABELS[cmd] || cmd}`;
+    commandQueueEl.appendChild(chip);
+  });
+}
+
+function clearCommands() {
+  commandQueue.length = 0;
+  isExecuting = false;
+  execIndex = -1;
+  player?.cancelCommand();
+  renderCommandQueue();
+}
+
+cmdButtons.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    if (isExecuting) return;
+    const cmd = btn.dataset.cmd;
+    if (cmd === 'REPEAT') {
+      if (commandQueue.length === 0) return;
+      commandQueue.push(commandQueue[commandQueue.length - 1]);
+    } else {
+      commandQueue.push(cmd);
+    }
+    audio.playClick();
+    renderCommandQueue();
+  });
+});
+
+btnExecute.addEventListener('click', () => {
+  if (isExecuting || commandQueue.length === 0 || !player) return;
+  audio.playStart();
+  isExecuting = true;
+  execIndex = -1;
+  renderCommandQueue();
+});
+
+btnClear.addEventListener('click', () => {
+  audio.playClick();
+  clearCommands();
+});
 
 function syncSoundUI() {
   const label = audio.enabled ? 'ON' : 'OFF';
@@ -108,6 +179,11 @@ engine.states.register(GameStates.PLAYING, {
     maze = new Maze(selectedLevel);
     maze.updateLayout(engine.width, engine.height);
     player = new Player(maze);
+    clearCommands();
+    commandHud.classList.remove('hidden');
+  },
+  exit() {
+    commandHud.classList.add('hidden');
   },
   update(dt, eng) {
     if (eng.input.wasKeyPressed('Escape') || eng.input.wasKeyPressed('KeyP')) {
@@ -117,6 +193,19 @@ engine.states.register(GameStates.PLAYING, {
     }
 
     maze.updateLayout(eng.width, eng.height);
+
+    if (isExecuting && !player.isBusy) {
+      execIndex += 1;
+      if (execIndex < commandQueue.length) {
+        player.startCommand(commandQueue[execIndex]);
+        renderCommandQueue();
+      } else {
+        isExecuting = false;
+        execIndex = -1;
+        renderCommandQueue();
+      }
+    }
+
     player.update(dt, eng.input);
   },
   render(ctx, eng) {

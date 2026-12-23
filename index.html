@@ -65,6 +65,22 @@
         <button type="button" id="btn-close-settings" class="btn btn-primary">Done</button>
       </div>
     </section>
+
+    <!-- Command Queue HUD (visible during PLAYING) -->
+    <section id="command-hud" class="command-hud hidden" aria-label="Command Controls">
+      <div id="command-queue" class="command-queue" aria-label="Queued Commands">
+        <span class="queue-placeholder">Add commands below...</span>
+      </div>
+      <div class="command-buttons">
+        <button type="button" class="cmd-btn" data-cmd="MOVE">Move Forward</button>
+        <button type="button" class="cmd-btn" data-cmd="LEFT">Turn Left</button>
+        <button type="button" class="cmd-btn" data-cmd="RIGHT">Turn Right</button>
+        <button type="button" class="cmd-btn" data-cmd="JUMP">Jump</button>
+        <button type="button" class="cmd-btn" data-cmd="REPEAT">Repeat</button>
+        <button type="button" id="btn-execute" class="cmd-btn cmd-execute">Execute</button>
+        <button type="button" id="btn-clear" class="cmd-btn cmd-clear">Clear Commands</button>
+      </div>
+    </section>
   </main>
   <script type="module" src="src/main.js"></script>
 </body>
