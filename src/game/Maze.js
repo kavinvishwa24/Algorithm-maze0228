@@ -43,9 +43,23 @@ export class Maze {
     this.startCell = { col: 1, row: 1 };
     this.switchesActivated = false;
     this.obstacles = (LEVEL_OBSTACLES[level] || []).map((o) => ({ ...o }));
+
+    // Dynamic environment state tracking
+    this.envState = {
+      phaseTime: 0,
+      disappearingVisible: true,
+      platformsActive: true,
+      bridgeOffset: 0,
+      rotationStep: 0,
+    };
   }
 
   update(dt) {
+    this.envState.phaseTime += dt;
+    this.envState.disappearingVisible = Math.floor(this.envState.phaseTime / 2.5) % 2 === 0;
+    this.envState.platformsActive = Math.floor(this.envState.phaseTime / 3.0) % 2 === 0;
+    this.envState.bridgeOffset = Math.sin(this.envState.phaseTime * 1.4);
+    this.envState.rotationStep = Math.floor(this.envState.phaseTime / 4.0) % 4;
     for (const obs of this.obstacles) {
       if (obs.minCol !== undefined) {
         obs.col += obs.speed * obs.dir * dt;
@@ -115,6 +129,7 @@ export class Maze {
       return true;
     }
     const cell = this.grid[row][col];
+    if (cell === 6 && !this.envState.disappearingVisible) return true;
     return cell === 1 || (cell === 4 && !this.switchesActivated);
   }
 
@@ -234,6 +249,19 @@ export class Maze {
             ctx.strokeStyle = '#ef4444';
             ctx.lineWidth = 2;
             ctx.strokeRect(x + 3, y + 3, s - 6, s - 6);
+          }
+
+          // Disappearing pathway (6)
+          if (cell === 6) {
+            if (this.envState.disappearingVisible) {
+              ctx.fillStyle = 'rgba(168, 85, 247, 0.25)';
+              ctx.fillRect(x + 2, y + 2, s - 4, s - 4);
+              ctx.strokeStyle = '#a855f7';
+              ctx.strokeRect(x + 2.5, y + 2.5, s - 5, s - 5);
+            } else {
+              ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+              ctx.fillRect(x + 4, y + 4, s - 8, s - 8);
+            }
           }
 
           // Optional collectible star (5)

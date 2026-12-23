@@ -393,7 +393,7 @@ engine.states.register(GameStates.PLAYING, {
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
     ctx.fillText(
-      `Level ${selectedLevel} | Grid: (${player.gridX}, ${player.gridY}) | Esc/P: Pause`,
+      `Level ${selectedLevel} | Grid: (${player.gridX}, ${player.gridY}) | Env: ${maze.envState.disappearingVisible ? 'SOLID' : 'PHASE'} | Rot: ${maze.envState.rotationStep * 90}° | Esc/P: Pause`,
       16,
       16
     );
