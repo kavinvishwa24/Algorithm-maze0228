@@ -22,9 +22,9 @@
           <span class="section-label">SELECT LEVEL</span>
           <div id="level-buttons" class="level-grid">
             <button type="button" class="level-btn active" data-level="1">1. BFS Basics</button>
-            <button type="button" class="level-btn" data-level="2">2. DFS Labyrinth</button>
-            <button type="button" class="level-btn" data-level="3">3. Dijkstra's Path</button>
-            <button type="button" class="level-btn" data-level="4">4. A* Horizon</button>
+            <button type="button" class="level-btn locked" data-level="2" disabled>2. DFS Labyrinth 🔒</button>
+            <button type="button" class="level-btn locked" data-level="3" disabled>3. Dijkstra's Path 🔒</button>
+            <button type="button" class="level-btn locked" data-level="4" disabled>4. A* Horizon 🔒</button>
           </div>
         </div>
 
@@ -63,6 +63,20 @@
           <button type="button" id="btn-settings-sound" class="btn btn-secondary" aria-pressed="true">ON</button>
         </div>
         <button type="button" id="btn-close-settings" class="btn btn-primary">Done</button>
+      </div>
+    </section>
+
+    <!-- Level Completed Modal -->
+    <section id="level-complete-modal" class="overlay modal hidden" aria-label="Level Completed" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <p class="menu-kicker">LEVEL COMPLETED</p>
+        <h2 id="complete-title">Level 1 Cleared!</h2>
+        <div id="complete-stars" class="complete-stars">★★★</div>
+        <div id="complete-stats" class="complete-stats"></div>
+        <div class="menu-row">
+          <button type="button" id="btn-next-level" class="btn btn-primary">Next Level</button>
+          <button type="button" id="btn-complete-menu" class="btn btn-secondary">Main Menu</button>
+        </div>
       </div>
     </section>
 

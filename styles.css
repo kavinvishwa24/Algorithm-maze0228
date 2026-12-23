@@ -126,6 +126,29 @@ body {
   box-shadow: 0 0 12px rgba(56, 189, 248, 0.2);
 }
 
+.level-btn.locked {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.complete-stars {
+  font-size: 2rem;
+  text-align: center;
+  color: #facc15;
+  letter-spacing: 0.25rem;
+}
+
+.complete-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-size: 0.92rem;
+  color: #cbd5e1;
+  background: rgba(30, 41, 59, 0.7);
+  padding: 0.85rem 1rem;
+  border-radius: 10px;
+}
+
 .menu-actions {
   display: flex;
   flex-direction: column;

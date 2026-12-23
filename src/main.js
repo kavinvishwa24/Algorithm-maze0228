@@ -33,7 +33,55 @@ const cmdButtons = document.querySelectorAll('.cmd-btn[data-cmd]');
 const btnExecute = document.getElementById('btn-execute');
 const btnClear = document.getElementById('btn-clear');
 
+const levelCompleteModal = document.getElementById('level-complete-modal');
+const completeTitleEl = document.getElementById('complete-title');
+const completeStarsEl = document.getElementById('complete-stars');
+const completeStatsEl = document.getElementById('complete-stats');
+const btnNextLevel = document.getElementById('btn-next-level');
+const btnCompleteMenu = document.getElementById('btn-complete-menu');
+
 let selectedLevel = 1;
+let unlockedLevel = 1;
+try {
+  unlockedLevel = Math.max(1, Number(localStorage.getItem('algomaze_unlocked') || 1));
+} catch {
+  unlockedLevel = 1;
+}
+
+const LEVEL_NAMES = {
+  1: '1. BFS Basics',
+  2: '2. DFS Labyrinth',
+  3: "3. Dijkstra's Path",
+  4: '4. A* Horizon',
+};
+
+const PAR_STEPS = { 1: 14, 2: 18, 3: 20, 4: 22 };
+
+function syncLevelButtons() {
+  levelButtons.forEach((btn) => {
+    const lvl = Number(btn.dataset.level) || 1;
+    const isLocked = lvl > unlockedLevel;
+    btn.disabled = isLocked;
+    btn.classList.toggle('locked', isLocked);
+    btn.textContent = isLocked ? `${LEVEL_NAMES[lvl]} 🔒` : LEVEL_NAMES[lvl];
+    btn.classList.toggle('active', lvl === selectedLevel && !isLocked);
+  });
+}
+
+btnNextLevel.addEventListener('click', () => {
+  audio.playStart();
+  levelCompleteModal.classList.add('hidden');
+  const nextLvl = Math.min(4, selectedLevel + 1);
+  selectedLevel = nextLvl;
+  syncLevelButtons();
+  engine.states.change(GameStates.PLAYING, { level: nextLvl });
+});
+
+btnCompleteMenu.addEventListener('click', () => {
+  audio.playClick();
+  levelCompleteModal.classList.add('hidden');
+  engine.states.change(GameStates.MENU);
+});
 let maze = null;
 let player = null;
 
@@ -218,7 +266,34 @@ engine.states.register(GameStates.PLAYING, {
       isExecuting = false;
       player.cancelCommand();
       audio.playSuccess();
-      setStatus(`Goal Reached! Execution succeeded in ${execIndex + 1} step(s).`, 'success');
+
+      const stepsUsed = Math.max(1, execIndex + 1);
+      const par = PAR_STEPS[selectedLevel] || 15;
+      const efficiencyBonus = Math.max(0, (par - stepsUsed + 1) * 100);
+      const totalScore = 1000 + efficiencyBonus;
+      const stars = stepsUsed <= par ? 3 : stepsUsed <= par + 4 ? 2 : 1;
+
+      if (selectedLevel >= unlockedLevel && unlockedLevel < 4) {
+        unlockedLevel = selectedLevel + 1;
+        try {
+          localStorage.setItem('algomaze_unlocked', String(unlockedLevel));
+        } catch {
+          // ignore storage errors
+        }
+        syncLevelButtons();
+      }
+
+      setStatus(`Goal Reached! Score: ${totalScore} (${stars}★)`, 'success');
+      completeTitleEl.textContent = `Level ${selectedLevel} Cleared!`;
+      completeStarsEl.textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+      completeStatsEl.innerHTML = `
+        <div><strong>Instructions Used:</strong> ${stepsUsed} (Par: ${par})</div>
+        <div><strong>Efficiency Bonus:</strong> +${efficiencyBonus}</div>
+        <div><strong>Total Score:</strong> ${totalScore}</div>
+        ${selectedLevel < unlockedLevel ? '<div><strong>Unlocked:</strong> Level ' + (selectedLevel + 1) + '</div>' : ''}
+      `;
+      btnNextLevel.style.display = selectedLevel < 4 ? '' : 'none';
+      levelCompleteModal.classList.remove('hidden');
       renderCommandQueue();
     }
 
@@ -308,5 +383,6 @@ engine.states.register(GameStates.GAME_OVER, {
 });
 
 syncSoundUI();
+syncLevelButtons();
 engine.states.change(GameStates.MENU);
 engine.start();
