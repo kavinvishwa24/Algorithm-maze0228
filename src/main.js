@@ -32,6 +32,8 @@ const commandQueueEl = document.getElementById('command-queue');
 const cmdButtons = document.querySelectorAll('.cmd-btn[data-cmd]');
 const btnExecute = document.getElementById('btn-execute');
 const btnClear = document.getElementById('btn-clear');
+const btnRestart = document.getElementById('btn-restart');
+const btnHome = document.getElementById('btn-home');
 const btnSpeed = document.getElementById('btn-speed');
 const btnPreview = document.getElementById('btn-preview');
 const btnSaveMacro = document.getElementById('btn-save-macro');
@@ -191,6 +193,16 @@ btnExecute.addEventListener('click', () => {
 btnClear.addEventListener('click', () => {
   audio.playClick();
   clearCommands();
+});
+
+btnRestart.addEventListener('click', () => {
+  audio.playStart();
+  engine.states.change(GameStates.PLAYING, { level: selectedLevel });
+});
+
+btnHome.addEventListener('click', () => {
+  audio.playClick();
+  engine.states.change(GameStates.MENU);
 });
 
 btnSpeed.addEventListener('click', () => {
