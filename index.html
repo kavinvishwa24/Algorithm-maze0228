@@ -9,6 +9,62 @@
 <body>
   <main id="game-container">
     <canvas id="game-canvas" aria-label="Algorithm Maze Game Canvas"></canvas>
+
+    <!-- Main Menu Overlay -->
+    <section id="menu-overlay" class="overlay" aria-label="Main Menu">
+      <div class="menu-card">
+        <header class="menu-header">
+          <p class="menu-kicker">PATHFINDING PUZZLE</p>
+          <h1 class="game-title">ALGORITHM MAZE</h1>
+        </header>
+
+        <div class="level-selector" role="group" aria-label="Level Selection">
+          <span class="section-label">SELECT LEVEL</span>
+          <div id="level-buttons" class="level-grid">
+            <button type="button" class="level-btn active" data-level="1">1. BFS Basics</button>
+            <button type="button" class="level-btn" data-level="2">2. DFS Labyrinth</button>
+            <button type="button" class="level-btn" data-level="3">3. Dijkstra's Path</button>
+            <button type="button" class="level-btn" data-level="4">4. A* Horizon</button>
+          </div>
+        </div>
+
+        <nav class="menu-actions" aria-label="Menu Actions">
+          <button type="button" id="btn-play" class="btn btn-primary">Play</button>
+          <div class="menu-row">
+            <button type="button" id="btn-instructions" class="btn btn-secondary">Instructions</button>
+            <button type="button" id="btn-settings" class="btn btn-secondary">Settings</button>
+          </div>
+          <button type="button" id="btn-sound" class="btn btn-ghost" aria-pressed="true">
+            Sound: ON
+          </button>
+        </nav>
+      </div>
+    </section>
+
+    <!-- Instructions Modal -->
+    <section id="instructions-modal" class="overlay modal hidden" aria-label="Instructions" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <h2>How to Play</h2>
+        <ul class="instructions-list">
+          <li><strong>Move:</strong> Use <code>WASD</code> or <code>Arrow Keys</code> to navigate the maze.</li>
+          <li><strong>Objective:</strong> Reach the target node while avoiding walls and traps.</li>
+          <li><strong>Pause:</strong> Press <code>Esc</code> or <code>P</code> at any time.</li>
+        </ul>
+        <button type="button" id="btn-close-instructions" class="btn btn-primary">Got It</button>
+      </div>
+    </section>
+
+    <!-- Settings Modal -->
+    <section id="settings-modal" class="overlay modal hidden" aria-label="Settings" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <h2>Settings</h2>
+        <div class="setting-row">
+          <span>Sound Effects</span>
+          <button type="button" id="btn-settings-sound" class="btn btn-secondary" aria-pressed="true">ON</button>
+        </div>
+        <button type="button" id="btn-close-settings" class="btn btn-primary">Done</button>
+      </div>
+    </section>
   </main>
   <script type="module" src="src/main.js"></script>
 </body>

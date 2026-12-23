@@ -1,16 +1,84 @@
 import { GameEngine } from './engine/GameEngine.js';
 import { GameStates } from './engine/StateManager.js';
+import { AudioManager } from './engine/AudioManager.js';
+import { AnimatedBackground } from './engine/AnimatedBackground.js';
 
 const canvas = document.getElementById('game-canvas');
 const engine = new GameEngine(canvas);
+const audio = new AudioManager();
+const background = new AnimatedBackground();
 
-// Simple player state for verifying input, loop, and responsive rendering.
+// DOM UI Elements
+const menuOverlay = document.getElementById('menu-overlay');
+const instructionsModal = document.getElementById('instructions-modal');
+const settingsModal = document.getElementById('settings-modal');
+
+const btnPlay = document.getElementById('btn-play');
+const btnInstructions = document.getElementById('btn-instructions');
+const btnSettings = document.getElementById('btn-settings');
+const btnSound = document.getElementById('btn-sound');
+const btnSettingsSound = document.getElementById('btn-settings-sound');
+const btnCloseInstructions = document.getElementById('btn-close-instructions');
+const btnCloseSettings = document.getElementById('btn-close-settings');
+const levelButtons = document.querySelectorAll('.level-btn');
+
+let selectedLevel = 1;
+
 const player = {
   x: 0,
   y: 0,
   radius: 16,
   speed: 260,
 };
+
+function syncSoundUI() {
+  const label = audio.enabled ? 'ON' : 'OFF';
+  btnSound.textContent = `Sound: ${label}`;
+  btnSound.setAttribute('aria-pressed', String(audio.enabled));
+  btnSettingsSound.textContent = label;
+  btnSettingsSound.setAttribute('aria-pressed', String(audio.enabled));
+}
+
+function handleSoundToggle() {
+  audio.toggle();
+  syncSoundUI();
+}
+
+levelButtons.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    audio.playClick();
+    selectedLevel = Number(btn.dataset.level) || 1;
+    levelButtons.forEach((b) => b.classList.toggle('active', b === btn));
+  });
+});
+
+btnPlay.addEventListener('click', () => {
+  audio.playStart();
+  engine.states.change(GameStates.PLAYING, { level: selectedLevel });
+});
+
+btnInstructions.addEventListener('click', () => {
+  audio.playClick();
+  instructionsModal.classList.remove('hidden');
+});
+
+btnCloseInstructions.addEventListener('click', () => {
+  audio.playClick();
+  instructionsModal.classList.add('hidden');
+});
+
+btnSettings.addEventListener('click', () => {
+  audio.playClick();
+  settingsModal.classList.remove('hidden');
+});
+
+btnCloseSettings.addEventListener('click', () => {
+  audio.playClick();
+  settingsModal.classList.add('hidden');
+});
+
+btnSound.addEventListener('click', handleSoundToggle);
+btnSettingsSound.addEventListener('click', handleSoundToggle);
 
 function drawCenteredText(ctx, text, y, size = 24, color = '#e2e8f0') {
   ctx.fillStyle = color;
@@ -21,27 +89,31 @@ function drawCenteredText(ctx, text, y, size = 24, color = '#e2e8f0') {
 }
 
 engine.states.register(GameStates.MENU, {
-  update(_dt, eng) {
-    if (eng.input.wasKeyPressed('Enter') || eng.input.wasKeyPressed('Space') || eng.input.wasMousePressed(0)) {
-      eng.states.change(GameStates.PLAYING);
-    }
+  enter() {
+    menuOverlay.classList.remove('hidden');
+  },
+  exit() {
+    menuOverlay.classList.add('hidden');
+    instructionsModal.classList.add('hidden');
+    settingsModal.classList.add('hidden');
+  },
+  update(dt, eng) {
+    background.update(dt, eng.width, eng.height);
   },
   render(ctx, eng) {
-    ctx.fillStyle = '#0b0f19';
-    ctx.fillRect(0, 0, eng.width, eng.height);
-
-    drawCenteredText(ctx, 'ALGORITHM MAZE', eng.height / 2 - 28, 36, '#38bdf8');
-    drawCenteredText(ctx, 'Press Enter, Space, or Click to Start', eng.height / 2 + 18, 18, '#94a3b8');
+    background.render(ctx, eng.width, eng.height);
   },
 });
 
 engine.states.register(GameStates.PLAYING, {
-  enter() {
+  enter({ level = selectedLevel } = {}) {
+    selectedLevel = level;
     player.x = engine.width / 2;
     player.y = engine.height / 2;
   },
   update(dt, eng) {
     if (eng.input.wasKeyPressed('Escape') || eng.input.wasKeyPressed('KeyP')) {
+      audio.playClick();
       eng.states.change(GameStates.PAUSED);
       return;
     }
@@ -66,13 +138,11 @@ engine.states.register(GameStates.PLAYING, {
     ctx.fillStyle = '#0f172a';
     ctx.fillRect(0, 0, eng.width, eng.height);
 
-    // Draw player
     ctx.beginPath();
     ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
     ctx.fillStyle = '#38bdf8';
     ctx.fill();
 
-    // Draw mouse reticle
     ctx.beginPath();
     ctx.arc(eng.input.mouse.x, eng.input.mouse.y, 6, 0, Math.PI * 2);
     ctx.strokeStyle = '#f472b6';
@@ -83,15 +153,21 @@ engine.states.register(GameStates.PLAYING, {
     ctx.font = '14px system-ui, sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
-    ctx.fillText(`Playing (${eng.width}x${eng.height}) — WASD/Arrows to move, Esc/P to pause`, 16, 16);
+    ctx.fillText(
+      `Level ${selectedLevel} (${eng.width}x${eng.height}) — WASD/Arrows to move, Esc/P to pause`,
+      16,
+      16
+    );
   },
 });
 
 engine.states.register(GameStates.PAUSED, {
   update(_dt, eng) {
     if (eng.input.wasKeyPressed('Escape') || eng.input.wasKeyPressed('KeyP')) {
+      audio.playClick();
       eng.states.change(GameStates.PLAYING);
     } else if (eng.input.wasKeyPressed('KeyQ')) {
+      audio.playClick();
       eng.states.change(GameStates.MENU);
     }
   },
@@ -107,6 +183,7 @@ engine.states.register(GameStates.PAUSED, {
 engine.states.register(GameStates.GAME_OVER, {
   update(_dt, eng) {
     if (eng.input.wasKeyPressed('Enter') || eng.input.wasKeyPressed('Space')) {
+      audio.playClick();
       eng.states.change(GameStates.MENU);
     }
   },
@@ -119,5 +196,6 @@ engine.states.register(GameStates.GAME_OVER, {
   },
 });
 
+syncSoundUI();
 engine.states.change(GameStates.MENU);
 engine.start();
