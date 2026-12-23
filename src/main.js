@@ -54,6 +54,65 @@ const btnNextLevel = document.getElementById('btn-next-level');
 const btnReplayLevel = document.getElementById('btn-replay-level');
 const btnCompleteMenu = document.getElementById('btn-complete-menu');
 
+const btnVictoryRestart = document.getElementById('btn-victory-restart');
+const btnVictoryMenu = document.getElementById('btn-victory-menu');
+const victoryModal = document.getElementById('victory-modal');
+const victoryStarsEl = document.getElementById('victory-stars');
+const victoryStatsEl = document.getElementById('victory-stats');
+const menuProgressEl = document.getElementById('menu-progress');
+
+let levelProgress = {};
+try {
+  levelProgress = JSON.parse(localStorage.getItem('algomaze_progress') || '{}');
+} catch {
+  levelProgress = {};
+}
+
+function saveProgress() {
+  try {
+    localStorage.setItem('algomaze_progress', JSON.stringify(levelProgress));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function updateMenuProgress() {
+  const completedCount = [1, 2, 3, 4, 5].filter((l) => levelProgress[l]?.completed).length;
+  const totalScore = Object.values(levelProgress).reduce((sum, r) => sum + (r.bestScore || 0), 0);
+  const totalStars = Object.values(levelProgress).reduce((sum, r) => sum + (r.bestStars || 0), 0);
+  menuProgressEl.textContent = `Completed: ${completedCount}/5 | Total Score: ${totalScore} | Stars: ${totalStars}★`;
+}
+
+function showVictoryScreen() {
+  const totalScore = Object.values(levelProgress).reduce((sum, r) => sum + (r.bestScore || 0), 0);
+  const totalStars = Object.values(levelProgress).reduce((sum, r) => sum + (r.bestStars || 0), 0);
+  const bestTimes = Object.values(levelProgress)
+    .map((r) => r.bestTime)
+    .filter((t) => typeof t === 'number');
+  const fastest = bestTimes.length ? Math.min(...bestTimes).toFixed(1) + 's' : 'N/A';
+
+  victoryStarsEl.textContent = `${totalStars} ★`;
+  victoryStatsEl.innerHTML = `
+    <div><strong>Levels Completed:</strong> ${[1, 2, 3, 4, 5].filter((l) => levelProgress[l]?.completed).length}/5</div>
+    <div><strong>Total Score:</strong> ${totalScore}</div>
+    <div><strong>Best Completion Time:</strong> ${fastest}</div>
+  `;
+  victoryModal.classList.remove('hidden');
+}
+
+btnVictoryRestart.addEventListener('click', () => {
+  audio.playStart();
+  victoryModal.classList.add('hidden');
+  selectedLevel = 1;
+  syncLevelButtons();
+  engine.states.change(GameStates.PLAYING, { level: 1 });
+});
+
+btnVictoryMenu.addEventListener('click', () => {
+  audio.playClick();
+  victoryModal.classList.add('hidden');
+  engine.states.change(GameStates.MENU);
+});
 let selectedLevel = 1;
 let unlockedLevel = 6;
 
@@ -416,6 +475,22 @@ engine.states.register(GameStates.PLAYING, {
       const penaltyDeduction = collisionPenalties * 150;
       const totalScore = Math.max(0, 1000 + efficiencyBonus + starBonus + coinBonus + timeBonus - penaltyDeduction);
       const stars = stepsUsed <= par ? 3 : stepsUsed <= par + 4 ? 2 : 1;
+      const timeTaken = Math.max(0.1, (LEVEL_TIME_LIMITS[selectedLevel] || 60) - timeRemaining);
+
+      const prev = levelProgress[selectedLevel] || { completed: false, bestScore: 0, bestStars: 0, bestTime: Infinity };
+      levelProgress[selectedLevel] = {
+        completed: true,
+        bestScore: Math.max(prev.bestScore, totalScore),
+        bestStars: Math.max(prev.bestStars, stars),
+        bestTime: Math.min(prev.bestTime, timeTaken),
+      };
+      saveProgress();
+      updateMenuProgress();
+
+      const allFiveDone = [1, 2, 3, 4, 5].every((l) => levelProgress[l]?.completed);
+      if (allFiveDone && selectedLevel >= 5) {
+        showVictoryScreen();
+      }
 
       if (selectedLevel >= unlockedLevel && unlockedLevel < 6) {
         unlockedLevel = selectedLevel + 1;
@@ -596,5 +671,6 @@ engine.states.register(GameStates.GAME_OVER, {
 
 syncSoundUI();
 syncLevelButtons();
+updateMenuProgress();
 engine.states.change(GameStates.MENU);
 engine.start();

@@ -16,6 +16,7 @@
         <header class="menu-header">
           <p class="menu-kicker">PATHFINDING PUZZLE</p>
           <h1 class="game-title">ALGORITHM MAZE</h1>
+          <p id="menu-progress" class="menu-kicker" style="margin-top: 0.4rem; color: #94a3b8;">Completed: 0/5 | Total Score: 0</p>
         </header>
 
         <div class="level-selector" role="group" aria-label="Level Selection">
@@ -79,6 +80,20 @@
           <button type="button" id="btn-next-level" class="btn btn-primary">Next Level</button>
           <button type="button" id="btn-replay-level" class="btn btn-secondary">Replay</button>
           <button type="button" id="btn-complete-menu" class="btn btn-secondary">Main Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Final Victory Modal -->
+    <section id="victory-modal" class="overlay modal hidden" aria-label="Final Victory" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <p class="menu-kicker">ALL LEVELS CONQUERED</p>
+        <h2>FINAL VICTORY!</h2>
+        <div id="victory-stars" class="complete-stars">★★★</div>
+        <div id="victory-stats" class="complete-stats"></div>
+        <div class="menu-row">
+          <button type="button" id="btn-victory-restart" class="btn btn-primary">Restart Game</button>
+          <button type="button" id="btn-victory-menu" class="btn btn-secondary">Main Menu</button>
         </div>
       </div>
     </section>
