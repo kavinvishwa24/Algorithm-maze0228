@@ -49,6 +49,7 @@ const completeTitleEl = document.getElementById('complete-title');
 const completeStarsEl = document.getElementById('complete-stars');
 const completeStatsEl = document.getElementById('complete-stats');
 const btnNextLevel = document.getElementById('btn-next-level');
+const btnReplayLevel = document.getElementById('btn-replay-level');
 const btnCompleteMenu = document.getElementById('btn-complete-menu');
 
 let selectedLevel = 1;
@@ -94,6 +95,12 @@ btnNextLevel.addEventListener('click', () => {
   selectedLevel = nextLvl;
   syncLevelButtons();
   engine.states.change(GameStates.PLAYING, { level: nextLvl });
+});
+
+btnReplayLevel.addEventListener('click', () => {
+  audio.playStart();
+  levelCompleteModal.classList.add('hidden');
+  engine.states.change(GameStates.PLAYING, { level: selectedLevel });
 });
 
 btnCompleteMenu.addEventListener('click', () => {
