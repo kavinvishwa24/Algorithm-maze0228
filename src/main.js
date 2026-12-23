@@ -26,6 +26,8 @@ const levelButtons = document.querySelectorAll('.level-btn');
 
 const commandHud = document.getElementById('command-hud');
 const execStatusEl = document.getElementById('exec-status');
+const instructionCounterEl = document.getElementById('instruction-counter');
+const tutorialTipEl = document.getElementById('tutorial-tip');
 const commandQueueEl = document.getElementById('command-queue');
 const cmdButtons = document.querySelectorAll('.cmd-btn[data-cmd]');
 const btnExecute = document.getElementById('btn-execute');
@@ -56,6 +58,7 @@ const CMD_LABELS = {
 };
 
 function renderCommandQueue() {
+  instructionCounterEl.textContent = `Instructions: ${commandQueue.length}`;
   commandQueueEl.innerHTML = '';
   if (commandQueue.length === 0) {
     const placeholder = document.createElement('span');
@@ -192,6 +195,10 @@ engine.states.register(GameStates.PLAYING, {
     maze.updateLayout(engine.width, engine.height);
     player = new Player(maze);
     clearCommands();
+    tutorialTipEl.innerHTML =
+      selectedLevel === 1
+        ? '<strong>Tutorial:</strong> Use <code>Move Forward</code>, <code>Turn Left</code>, and <code>Turn Right</code> to reach the green goal, then press <code>Execute</code>.'
+        : `<strong>Challenge (Level ${selectedLevel}):</strong> Navigate the maze to the green goal using as few instructions as possible.`;
     commandHud.classList.remove('hidden');
   },
   exit() {
