@@ -69,9 +69,9 @@ const LEVEL_NAMES = {
   6: '6. Master Circuit',
 };
 
-const PAR_STEPS = { 1: 14, 2: 18, 3: 20, 4: 22, 5: 32 };
-const MAX_SLOTS = { 1: 16, 2: 22, 3: 24, 4: 26, 5: 36 };
-const LEVEL_TIME_LIMITS = { 1: 60, 2: 75, 3: 90, 4: 105, 5: 135 };
+const PAR_STEPS = { 1: 14, 2: 18, 3: 20, 4: 22, 5: 32, 6: 36 };
+const MAX_SLOTS = { 1: 16, 2: 22, 3: 24, 4: 26, 5: 36, 6: 40 };
+const LEVEL_TIME_LIMITS = { 1: 60, 2: 75, 3: 90, 4: 105, 5: 135, 6: 150 };
 
 let collectedStars = 0;
 let collectedCoins = 0;
@@ -91,7 +91,7 @@ function syncLevelButtons() {
 btnNextLevel.addEventListener('click', () => {
   audio.playStart();
   levelCompleteModal.classList.add('hidden');
-  const nextLvl = Math.min(5, selectedLevel + 1);
+  const nextLvl = Math.min(6, selectedLevel + 1);
   selectedLevel = nextLvl;
   syncLevelButtons();
   engine.states.change(GameStates.PLAYING, { level: nextLvl });
@@ -433,7 +433,7 @@ engine.states.register(GameStates.PLAYING, {
         <div><strong>Total Score:</strong> ${totalScore}</div>
         ${selectedLevel < unlockedLevel ? '<div><strong>Unlocked:</strong> Level ' + (selectedLevel + 1) + '</div>' : ''}
       `;
-      btnNextLevel.style.display = selectedLevel < 5 ? '' : 'none';
+      btnNextLevel.style.display = selectedLevel < 6 ? '' : 'none';
       levelCompleteModal.classList.remove('hidden');
       renderCommandQueue();
     }
