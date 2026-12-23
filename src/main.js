@@ -36,6 +36,10 @@ const btnSpeed = document.getElementById('btn-speed');
 const btnPreview = document.getElementById('btn-preview');
 const btnSaveMacro = document.getElementById('btn-save-macro');
 const btnUseMacro = document.getElementById('btn-use-macro');
+const timerBadgeEl = document.getElementById('timer-badge');
+
+const LEVEL_TIME_LIMITS = { 1: 60, 2: 75, 3: 90, 4: 105 };
+let timeRemaining = 60;
 
 let execSpeed = 1;
 let showPreview = true;
@@ -296,6 +300,9 @@ engine.states.register(GameStates.PLAYING, {
     selectedLevel = level;
     collectedStars = 0;
     collisionPenalties = 0;
+    timeRemaining = LEVEL_TIME_LIMITS[selectedLevel] || 60;
+    timerBadgeEl.textContent = `Time: ${Math.ceil(timeRemaining)}s`;
+    timerBadgeEl.classList.remove('warning');
     maze = new Maze(selectedLevel);
     maze.updateLayout(engine.width, engine.height);
     player = new Player(maze);
@@ -318,6 +325,19 @@ engine.states.register(GameStates.PLAYING, {
 
     maze.updateLayout(eng.width, eng.height);
     maze.update(dt);
+
+    if (!goalReached) {
+      timeRemaining = Math.max(0, timeRemaining - dt);
+      timerBadgeEl.textContent = `Time: ${Math.ceil(timeRemaining)}s`;
+      timerBadgeEl.classList.toggle('warning', timeRemaining <= 15);
+      if (timeRemaining <= 0) {
+        isExecuting = false;
+        player.cancelCommand();
+        audio.playError();
+        eng.states.change(GameStates.GAME_OVER);
+        return;
+      }
+    }
 
     if (maze.checkSwitch(player.gridX, player.gridY)) {
       audio.playClick();
@@ -353,8 +373,9 @@ engine.states.register(GameStates.PLAYING, {
       const par = PAR_STEPS[selectedLevel] || 15;
       const efficiencyBonus = Math.max(0, (par - stepsUsed + 1) * 100);
       const starBonus = collectedStars * 250;
+      const timeBonus = Math.floor(timeRemaining) * 10;
       const penaltyDeduction = collisionPenalties * 150;
-      const totalScore = Math.max(0, 1000 + efficiencyBonus + starBonus - penaltyDeduction);
+      const totalScore = Math.max(0, 1000 + efficiencyBonus + starBonus + timeBonus - penaltyDeduction);
       const stars = stepsUsed <= par ? 3 : stepsUsed <= par + 4 ? 2 : 1;
 
       if (selectedLevel >= unlockedLevel && unlockedLevel < 4) {
@@ -374,6 +395,7 @@ engine.states.register(GameStates.PLAYING, {
         <div><strong>Instructions Used:</strong> ${stepsUsed} (Par: ${par})</div>
         <div><strong>Efficiency Bonus:</strong> +${efficiencyBonus}</div>
         <div><strong>Star Bonus (${collectedStars}★):</strong> +${starBonus}</div>
+        <div><strong>Time Bonus:</strong> +${timeBonus}</div>
         <div><strong>Collision Penalties (${collisionPenalties}):</strong> -${penaltyDeduction}</div>
         <div><strong>Total Score:</strong> ${totalScore}</div>
         ${selectedLevel < unlockedLevel ? '<div><strong>Unlocked:</strong> Level ' + (selectedLevel + 1) + '</div>' : ''}

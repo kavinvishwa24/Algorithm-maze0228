@@ -275,7 +275,11 @@ body {
   gap: 0.6rem;
 }
 
-.instruction-counter {
+.instruction-counter.warning {
+  color: #f87171;
+  border-color: rgba(239, 68, 68, 0.5);
+  background: rgba(239, 68, 68, 0.15);
+}
   font-size: 0.82rem;
   font-weight: 700;
   color: #38bdf8;
