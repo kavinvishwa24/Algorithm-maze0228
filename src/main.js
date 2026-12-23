@@ -32,6 +32,14 @@ const commandQueueEl = document.getElementById('command-queue');
 const cmdButtons = document.querySelectorAll('.cmd-btn[data-cmd]');
 const btnExecute = document.getElementById('btn-execute');
 const btnClear = document.getElementById('btn-clear');
+const btnSpeed = document.getElementById('btn-speed');
+const btnPreview = document.getElementById('btn-preview');
+const btnSaveMacro = document.getElementById('btn-save-macro');
+const btnUseMacro = document.getElementById('btn-use-macro');
+
+let execSpeed = 1;
+let showPreview = true;
+let savedMacro = [];
 
 const levelCompleteModal = document.getElementById('level-complete-modal');
 const completeTitleEl = document.getElementById('complete-title');
@@ -109,6 +117,7 @@ const CMD_LABELS = {
   JUMP: 'Jump',
   IF_OBSTACLE: 'If Obstacle',
   IF_SWITCH: 'If Switch On',
+  IF_CLEAR_RIGHT: 'If Right Clear',
 };
 
 function renderCommandQueue() {
@@ -173,6 +182,39 @@ btnExecute.addEventListener('click', () => {
 btnClear.addEventListener('click', () => {
   audio.playClick();
   clearCommands();
+});
+
+btnSpeed.addEventListener('click', () => {
+  audio.playClick();
+  execSpeed = execSpeed === 1 ? 2 : execSpeed === 2 ? 4 : 1;
+  btnSpeed.textContent = `Speed: ${execSpeed}x`;
+});
+
+btnPreview.addEventListener('click', () => {
+  audio.playClick();
+  showPreview = !showPreview;
+  btnPreview.textContent = `Preview: ${showPreview ? 'ON' : 'OFF'}`;
+});
+
+btnSaveMacro.addEventListener('click', () => {
+  if (commandQueue.length === 0) return;
+  audio.playClick();
+  savedMacro = [...commandQueue];
+  setStatus(`Saved reusable macro (${savedMacro.length} commands).`);
+});
+
+btnUseMacro.addEventListener('click', () => {
+  if (isExecuting || savedMacro.length === 0) return;
+  const maxSlots = MAX_SLOTS[selectedLevel] || 20;
+  const available = maxSlots - commandQueue.length;
+  if (available <= 0) {
+    audio.playError();
+    setStatus(`Command limit reached (${maxSlots} slots max).`, 'error');
+    return;
+  }
+  audio.playClick();
+  commandQueue.push(...savedMacro.slice(0, available));
+  renderCommandQueue();
 });
 
 function syncSoundUI() {
@@ -362,6 +404,17 @@ engine.states.register(GameStates.PLAYING, {
           return;
         }
 
+        if (cmd === 'IF_CLEAR_RIGHT') {
+          const rightOrder = { up: 'right', right: 'down', down: 'left', left: 'up' };
+          const rf = rightOrder[player.facing];
+          const delta = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[rf];
+          const cond = !maze.isWall(player.gridX + delta[0], player.gridY + delta[1]);
+          setStatus(`Condition [If Right Clear]: ${cond ? 'TRUE (executing next)' : 'FALSE (skipping next)'}`);
+          if (!cond) execIndex += 1;
+          renderCommandQueue();
+          return;
+        }
+
         const result = player.startCommand(cmd);
         if (!result.valid) {
           isExecuting = false;
@@ -379,13 +432,49 @@ engine.states.register(GameStates.PLAYING, {
       }
     }
 
-    player.update(dt, eng.input);
+    player.update(isExecuting ? dt * execSpeed : dt, eng.input);
   },
   render(ctx, eng) {
     ctx.fillStyle = '#060913';
     ctx.fillRect(0, 0, eng.width, eng.height);
 
     maze.render(ctx, performance.now() / 1000);
+
+    // Algorithm path preview
+    if (showPreview && !isExecuting && commandQueue.length > 0) {
+      let simCol = player.gridX;
+      let simRow = player.gridY;
+      let simFacing = player.facing;
+      const dirs = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+      const leftTurn = { up: 'left', left: 'down', down: 'right', right: 'up' };
+      const rightTurn = { up: 'right', right: 'down', down: 'left', left: 'up' };
+
+      ctx.save();
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      const startPt = maze.gridToWorld(simCol, simRow);
+      ctx.moveTo(startPt.x, startPt.y);
+
+      for (const cmd of commandQueue) {
+        if (cmd === 'LEFT') simFacing = leftTurn[simFacing];
+        else if (cmd === 'RIGHT') simFacing = rightTurn[simFacing];
+        else if (cmd === 'MOVE' || cmd === 'JUMP') {
+          const step = cmd === 'JUMP' ? 2 : 1;
+          const [dc, dr] = dirs[simFacing];
+          if (!maze.isWall(simCol + dc * step, simRow + dr * step)) {
+            simCol += dc * step;
+            simRow += dr * step;
+            const pt = maze.gridToWorld(simCol, simRow);
+            ctx.lineTo(pt.x, pt.y);
+          }
+        }
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
     player.render(ctx);
 
     ctx.fillStyle = '#94a3b8';

@@ -84,7 +84,9 @@
     <section id="command-hud" class="command-hud hidden" aria-label="Command Controls">
       <div class="hud-top-row">
         <div id="exec-status" class="exec-status" aria-live="polite">Ready — build your command sequence</div>
-        <div id="instruction-counter" class="instruction-counter">Instructions: 0</div>
+        <button type="button" id="btn-speed" class="instruction-counter" title="Execution Speed">Speed: 1x</button>
+        <button type="button" id="btn-preview" class="instruction-counter" title="Toggle Path Preview">Preview: ON</button>
+        <div id="instruction-counter" class="instruction-counter">Slots: 0/16</div>
       </div>
       <div id="tutorial-tip" class="tutorial-tip">
         <strong>Tutorial:</strong> Use <code>Move Forward</code>, <code>Turn Left</code>, and <code>Turn Right</code> to guide the bot to the green goal, then press <code>Execute</code>.
@@ -100,6 +102,9 @@
         <button type="button" class="cmd-btn" data-cmd="REPEAT">Repeat</button>
         <button type="button" class="cmd-btn cmd-cond" data-cmd="IF_OBSTACLE">If Obstacle</button>
         <button type="button" class="cmd-btn cmd-cond" data-cmd="IF_SWITCH">If Switch On</button>
+        <button type="button" class="cmd-btn cmd-cond" data-cmd="IF_CLEAR_RIGHT">If Right Clear</button>
+        <button type="button" id="btn-save-macro" class="cmd-btn">Save Macro</button>
+        <button type="button" id="btn-use-macro" class="cmd-btn">Use Macro</button>
         <button type="button" id="btn-execute" class="cmd-btn cmd-execute">Execute</button>
         <button type="button" id="btn-clear" class="cmd-btn cmd-clear">Clear Commands</button>
       </div>
