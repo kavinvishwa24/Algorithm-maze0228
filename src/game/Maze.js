@@ -37,6 +37,19 @@ const LEVEL_MAPS = {
     [1, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 4, 2, 1],
     [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
   ],
+  5: [
+    [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    [1, 0, 0, 0, 1, 11, 0, 6, 0, 1, 10, 0, 0, 12, 0, 0, 1],
+    [1, 0, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1, 0, 1],
+    [1, 0, 1, 0, 0, 0, 0, 0, 15, 0, 0, 0, 0, 0, 1, 0, 1],
+    [1, 0, 1, 1, 1, 6, 1, 0, 1, 1, 1, 6, 1, 0, 1, 0, 1],
+    [1, 0, 0, 5, 1, 0, 0, 0, 0, 13, 0, 0, 1, 8, 1, 0, 1],
+    [1, 1, 1, 0, 1, 0, 1, 15, 1, 1, 1, 0, 1, 1, 1, 0, 1],
+    [1, 10, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 14, 4, 9, 1],
+    [1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0, 1],
+    [1, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 5, 0, 0, 4, 2, 1],
+    [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+  ],
 };
 
 const LEVEL_OBSTACLES = {
@@ -51,6 +64,12 @@ const LEVEL_OBSTACLES = {
   4: [
     { type: 'orb', col: 6, row: 3, minCol: 5, maxCol: 11, speed: 2.6, dir: 1 },
     { type: 'barrier', col: 13, row: 2, minRow: 1, maxRow: 4, speed: 2.2, dir: 1 },
+  ],
+  5: [
+    { type: 'orb', col: 4, row: 3, minCol: 3, maxCol: 7, speed: 2.5, dir: 1 },
+    { type: 'barrier', col: 11, row: 7, minCol: 7, maxCol: 12, speed: 2.3, dir: -1 },
+    { type: 'rotator', col: 5, row: 9, angle: 0, speed: 2.2 },
+    { type: 'orb', col: 15, row: 2, minRow: 1, maxRow: 6, speed: 2.4, dir: 1 },
   ],
 };
 
@@ -69,6 +88,8 @@ export class Maze {
     this.startCell = { col: 1, row: 1 };
     this.switchesActivated = false;
     this.switchesRemaining = this.grid.flat().filter((c) => c === 3).length;
+    this.orderedSwitchNext = 11; // For Level 5 ordered switches (11..14)
+    this.hasKey = false;
     this.obstacles = (LEVEL_OBSTACLES[level] || []).map((o) => ({ ...o }));
 
     // Dynamic environment state tracking
@@ -106,20 +127,57 @@ export class Maze {
           obs.row = obs.minRow;
           obs.dir = 1;
         }
+      } else if (obs.type === 'rotator') {
+        obs.angle = (obs.angle || 0) + obs.speed * dt;
       }
     }
   }
 
   checkSwitch(col, row) {
-    if (this.grid[row]?.[col] === 3) {
+    const cell = this.grid[row]?.[col];
+    if (cell === 3) {
       this.grid[row][col] = 0;
       this.switchesRemaining = Math.max(0, this.switchesRemaining - 1);
       if (this.switchesRemaining === 0) {
         this.switchesActivated = true;
       }
+      return { activated: true, wrongOrder: false };
+    }
+
+    // Ordered switches (11..14) for Level 5
+    if (cell >= 11 && cell <= 14) {
+      if (cell === this.orderedSwitchNext) {
+        this.grid[row][col] = 0;
+        this.orderedSwitchNext += 1;
+        if (this.orderedSwitchNext > 14) {
+          this.switchesActivated = true;
+        }
+        return { activated: true, wrongOrder: false, step: cell - 10 };
+      }
+      return { activated: false, wrongOrder: true, expected: this.orderedSwitchNext - 10 };
+    }
+    return { activated: false, wrongOrder: false };
+  }
+
+  collectKey(col, row) {
+    if (this.grid[row]?.[col] === 8) {
+      this.grid[row][col] = 0;
+      this.hasKey = true;
       return true;
     }
     return false;
+  }
+
+  collectCoin(col, row) {
+    if (this.grid[row]?.[col] === 10) {
+      this.grid[row][col] = 0;
+      return true;
+    }
+    return false;
+  }
+
+  isHazardTile(col, row) {
+    return this.grid[row]?.[col] === 15;
   }
 
   collectStar(col, row) {
@@ -160,6 +218,7 @@ export class Maze {
     }
     const cell = this.grid[row][col];
     if (cell === 6 && !this.envState.disappearingVisible) return true;
+    if (cell === 9 && !this.hasKey) return true;
     return cell === 1 || (cell === 4 && !this.switchesActivated);
   }
 
@@ -294,6 +353,57 @@ export class Maze {
             }
           }
 
+          // Ordered switches (11..14)
+          if (cell >= 11 && cell <= 14) {
+            ctx.beginPath();
+            ctx.arc(x + s / 2, y + s / 2, s * 0.28, 0, Math.PI * 2);
+            ctx.fillStyle = '#f59e0b';
+            ctx.fill();
+            ctx.fillStyle = '#0f172a';
+            ctx.font = `bold ${Math.floor(s * 0.35)}px system-ui, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(`S${cell - 10}`, x + s / 2, y + s / 2);
+          }
+
+          // Collectible Key (8)
+          if (cell === 8) {
+            ctx.fillStyle = '#38bdf8';
+            ctx.font = `bold ${Math.floor(s * 0.5)}px system-ui, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('🔑', x + s / 2, y + s / 2);
+          }
+
+          // Final Locked Door (9)
+          if (cell === 9 && !this.hasKey) {
+            ctx.fillStyle = 'rgba(168, 85, 247, 0.35)';
+            ctx.fillRect(x + 2, y + 2, s - 4, s - 4);
+            ctx.strokeStyle = '#c084fc';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(x + 3, y + 3, s - 6, s - 6);
+          }
+
+          // Bonus Coin (10)
+          if (cell === 10) {
+            ctx.beginPath();
+            ctx.arc(x + s / 2, y + s / 2, s * 0.2, 0, Math.PI * 2);
+            ctx.fillStyle = '#fbbf24';
+            ctx.fill();
+            ctx.strokeStyle = '#fef3c7';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+          }
+
+          // Dangerous Floor Tile (15)
+          if (cell === 15) {
+            ctx.fillStyle = 'rgba(239, 68, 68, 0.32)';
+            ctx.fillRect(x + 2, y + 2, s - 4, s - 4);
+            ctx.strokeStyle = '#ef4444';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(x + 2.5, y + 2.5, s - 5, s - 5);
+          }
+
           // Optional collectible star (5)
           if (cell === 5) {
             ctx.fillStyle = '#facc15';
@@ -320,10 +430,18 @@ export class Maze {
       }
     }
 
-    // Moving obstacles & barriers
+    // Moving obstacles, barriers & rotators
     for (const obs of this.obstacles) {
       const pos = this.gridToWorld(obs.col, obs.row);
-      if (obs.type === 'barrier') {
+      if (obs.type === 'rotator') {
+        ctx.save();
+        ctx.translate(pos.x, pos.y);
+        ctx.rotate(obs.angle || 0);
+        ctx.fillStyle = '#f43f5e';
+        ctx.fillRect(-s * 0.42, -s * 0.1, s * 0.84, s * 0.2);
+        ctx.fillRect(-s * 0.1, -s * 0.42, s * 0.2, s * 0.84);
+        ctx.restore();
+      } else if (obs.type === 'barrier') {
         const bw = s * 0.78;
         const bh = s * 0.28;
         ctx.fillStyle = '#f97316';

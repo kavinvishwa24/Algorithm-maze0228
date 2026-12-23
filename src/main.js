@@ -38,7 +38,6 @@ const btnSaveMacro = document.getElementById('btn-save-macro');
 const btnUseMacro = document.getElementById('btn-use-macro');
 const timerBadgeEl = document.getElementById('timer-badge');
 
-const LEVEL_TIME_LIMITS = { 1: 60, 2: 75, 3: 90, 4: 105 };
 let timeRemaining = 60;
 
 let execSpeed = 1;
@@ -65,12 +64,16 @@ const LEVEL_NAMES = {
   2: '2. DFS Labyrinth',
   3: "3. Dijkstra's Path",
   4: '4. A* Horizon',
+  5: '5. Extreme Logic',
+  6: '6. Master Circuit',
 };
 
-const PAR_STEPS = { 1: 14, 2: 18, 3: 20, 4: 22 };
-const MAX_SLOTS = { 1: 16, 2: 22, 3: 24, 4: 26 };
+const PAR_STEPS = { 1: 14, 2: 18, 3: 20, 4: 22, 5: 32 };
+const MAX_SLOTS = { 1: 16, 2: 22, 3: 24, 4: 26, 5: 36 };
+const LEVEL_TIME_LIMITS = { 1: 60, 2: 75, 3: 90, 4: 105, 5: 135 };
 
 let collectedStars = 0;
+let collectedCoins = 0;
 let collisionPenalties = 0;
 
 function syncLevelButtons() {
@@ -87,7 +90,7 @@ function syncLevelButtons() {
 btnNextLevel.addEventListener('click', () => {
   audio.playStart();
   levelCompleteModal.classList.add('hidden');
-  const nextLvl = Math.min(4, selectedLevel + 1);
+  const nextLvl = Math.min(5, selectedLevel + 1);
   selectedLevel = nextLvl;
   syncLevelButtons();
   engine.states.change(GameStates.PLAYING, { level: nextLvl });
@@ -299,6 +302,7 @@ engine.states.register(GameStates.PLAYING, {
   enter({ level = selectedLevel } = {}) {
     selectedLevel = level;
     collectedStars = 0;
+    collectedCoins = 0;
     collisionPenalties = 0;
     timeRemaining = LEVEL_TIME_LIMITS[selectedLevel] || 60;
     timerBadgeEl.textContent = `Time: ${Math.ceil(timeRemaining)}s`;
@@ -339,9 +343,29 @@ engine.states.register(GameStates.PLAYING, {
       }
     }
 
-    if (maze.checkSwitch(player.gridX, player.gridY)) {
+    const swResult = maze.checkSwitch(player.gridX, player.gridY);
+    if (swResult.activated) {
       audio.playClick();
-      setStatus('Switch activated! Locked pathways are now open.');
+      setStatus(
+        swResult.step
+          ? `Switch S${swResult.step} activated!${maze.switchesActivated ? ' Final gate unlocked!' : ''}`
+          : 'Switch activated! Locked pathways are now open.'
+      );
+    } else if (swResult.wrongOrder) {
+      collisionPenalties += 1;
+      audio.playError();
+      setStatus(`Wrong switch order! Expected S${swResult.expected} (-150 penalty).`, 'error');
+    }
+
+    if (maze.collectKey(player.gridX, player.gridY)) {
+      audio.playStart();
+      setStatus('Key collected! Final locked door can now be opened.');
+    }
+
+    if (maze.collectCoin(player.gridX, player.gridY)) {
+      collectedCoins += 1;
+      audio.playClick();
+      setStatus(`Bonus coin collected! (${collectedCoins} coins, +150 bonus)`);
     }
 
     if (maze.collectStar(player.gridX, player.gridY)) {
@@ -350,7 +374,7 @@ engine.states.register(GameStates.PLAYING, {
       setStatus(`Collected optional star! (${collectedStars}★, +250 bonus)`);
     }
 
-    if (maze.hitsObstacle(player.x, player.y, player.radius)) {
+    if (maze.hitsObstacle(player.x, player.y, player.radius) || maze.isHazardTile(player.gridX, player.gridY)) {
       collisionPenalties += 1;
       isExecuting = false;
       execIndex = -1;
@@ -373,12 +397,13 @@ engine.states.register(GameStates.PLAYING, {
       const par = PAR_STEPS[selectedLevel] || 15;
       const efficiencyBonus = Math.max(0, (par - stepsUsed + 1) * 100);
       const starBonus = collectedStars * 250;
+      const coinBonus = collectedCoins * 150;
       const timeBonus = Math.floor(timeRemaining) * 10;
       const penaltyDeduction = collisionPenalties * 150;
-      const totalScore = Math.max(0, 1000 + efficiencyBonus + starBonus + timeBonus - penaltyDeduction);
+      const totalScore = Math.max(0, 1000 + efficiencyBonus + starBonus + coinBonus + timeBonus - penaltyDeduction);
       const stars = stepsUsed <= par ? 3 : stepsUsed <= par + 4 ? 2 : 1;
 
-      if (selectedLevel >= unlockedLevel && unlockedLevel < 4) {
+      if (selectedLevel >= unlockedLevel && unlockedLevel < 6) {
         unlockedLevel = selectedLevel + 1;
         try {
           localStorage.setItem('algomaze_unlocked', String(unlockedLevel));
@@ -395,12 +420,13 @@ engine.states.register(GameStates.PLAYING, {
         <div><strong>Instructions Used:</strong> ${stepsUsed} (Par: ${par})</div>
         <div><strong>Efficiency Bonus:</strong> +${efficiencyBonus}</div>
         <div><strong>Star Bonus (${collectedStars}★):</strong> +${starBonus}</div>
+        <div><strong>Coin Bonus (${collectedCoins}):</strong> +${coinBonus}</div>
         <div><strong>Time Bonus:</strong> +${timeBonus}</div>
         <div><strong>Collision Penalties (${collisionPenalties}):</strong> -${penaltyDeduction}</div>
         <div><strong>Total Score:</strong> ${totalScore}</div>
         ${selectedLevel < unlockedLevel ? '<div><strong>Unlocked:</strong> Level ' + (selectedLevel + 1) + '</div>' : ''}
       `;
-      btnNextLevel.style.display = selectedLevel < 4 ? '' : 'none';
+      btnNextLevel.style.display = selectedLevel < 5 ? '' : 'none';
       levelCompleteModal.classList.remove('hidden');
       renderCommandQueue();
     }
