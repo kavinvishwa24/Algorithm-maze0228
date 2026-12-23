@@ -53,12 +53,7 @@ const btnReplayLevel = document.getElementById('btn-replay-level');
 const btnCompleteMenu = document.getElementById('btn-complete-menu');
 
 let selectedLevel = 1;
-let unlockedLevel = 1;
-try {
-  unlockedLevel = Math.max(1, Number(localStorage.getItem('algomaze_unlocked') || 1));
-} catch {
-  unlockedLevel = 1;
-}
+let unlockedLevel = 6;
 
 const LEVEL_NAMES = {
   1: '1. BFS Basics',
