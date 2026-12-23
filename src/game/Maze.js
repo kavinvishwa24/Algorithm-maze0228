@@ -19,12 +19,38 @@ const LEVEL_MAPS = {
     [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 1],
     [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
   ],
+  3: [
+    [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    [1, 0, 0, 0, 1, 3, 0, 0, 0, 1, 5, 0, 0, 0, 1],
+    [1, 0, 1, 0, 1, 1, 1, 6, 0, 1, 0, 1, 1, 0, 1],
+    [1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 3, 0, 1],
+    [1, 0, 1, 1, 1, 6, 1, 1, 1, 4, 1, 1, 1, 0, 1],
+    [1, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 4, 2, 1],
+    [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+  ],
+  4: [
+    [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    [1, 0, 0, 6, 0, 0, 1, 3, 0, 0, 1, 5, 0, 0, 1],
+    [1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 1],
+    [1, 0, 0, 3, 1, 0, 6, 0, 0, 0, 0, 0, 1, 0, 1],
+    [1, 1, 1, 0, 1, 0, 1, 1, 1, 4, 1, 1, 1, 0, 1],
+    [1, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 4, 2, 1],
+    [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+  ],
 };
 
 const LEVEL_OBSTACLES = {
   2: [
     { type: 'orb', col: 5, row: 5, minCol: 3, maxCol: 8, speed: 2.2, dir: 1 },
     { type: 'barrier', col: 13, row: 3, minRow: 1, maxRow: 6, speed: 1.8, dir: 1 },
+  ],
+  3: [
+    { type: 'orb', col: 4, row: 3, minCol: 3, maxCol: 10, speed: 2.4, dir: 1 },
+    { type: 'barrier', col: 7, row: 5, minCol: 4, maxCol: 11, speed: 2.0, dir: -1 },
+  ],
+  4: [
+    { type: 'orb', col: 6, row: 3, minCol: 5, maxCol: 11, speed: 2.6, dir: 1 },
+    { type: 'barrier', col: 13, row: 2, minRow: 1, maxRow: 4, speed: 2.2, dir: 1 },
   ],
 };
 
@@ -42,6 +68,7 @@ export class Maze {
     this.offsetY = 0;
     this.startCell = { col: 1, row: 1 };
     this.switchesActivated = false;
+    this.switchesRemaining = this.grid.flat().filter((c) => c === 3).length;
     this.obstacles = (LEVEL_OBSTACLES[level] || []).map((o) => ({ ...o }));
 
     // Dynamic environment state tracking
@@ -84,9 +111,12 @@ export class Maze {
   }
 
   checkSwitch(col, row) {
-    if (this.switchesActivated) return false;
     if (this.grid[row]?.[col] === 3) {
-      this.switchesActivated = true;
+      this.grid[row][col] = 0;
+      this.switchesRemaining = Math.max(0, this.switchesRemaining - 1);
+      if (this.switchesRemaining === 0) {
+        this.switchesActivated = true;
+      }
       return true;
     }
     return false;
