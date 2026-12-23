@@ -102,8 +102,21 @@ export class Maze {
     return false;
   }
 
-  render(ctx) {
+  render(ctx, time = 0) {
     const s = this.cellSize;
+
+    // Outer decorative maze frame glow
+    ctx.save();
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(
+      this.offsetX - 3,
+      this.offsetY - 3,
+      this.cols * s + 6,
+      this.rows * s + 6
+    );
+    ctx.restore();
+
     for (let r = 0; r < this.rows; r++) {
       for (let c = 0; c < this.cols; c++) {
         const x = this.offsetX + c * s;
@@ -111,21 +124,43 @@ export class Maze {
         const cell = this.grid[r][c];
 
         if (cell === 1) {
+          // Basic wall with subtle top bevel
           ctx.fillStyle = '#1e293b';
           ctx.fillRect(x, y, s, s);
+          ctx.fillStyle = 'rgba(148, 163, 184, 0.08)';
+          ctx.fillRect(x + 2, y + 2, s - 4, Math.max(3, s * 0.14));
           ctx.strokeStyle = '#334155';
           ctx.lineWidth = 1;
           ctx.strokeRect(x + 0.5, y + 0.5, s - 1, s - 1);
         } else {
+          // Floor tile with decorative circuit dot
           ctx.fillStyle = '#0b1120';
           ctx.fillRect(x, y, s, s);
           ctx.strokeStyle = 'rgba(56, 189, 248, 0.08)';
           ctx.lineWidth = 1;
           ctx.strokeRect(x + 0.5, y + 0.5, s - 1, s - 1);
 
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.12)';
+          ctx.fillRect(x + s / 2 - 1, y + s / 2 - 1, 2, 2);
+
+          // Starting position tile
+          if (c === this.startCell.col && r === this.startCell.row) {
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
+            ctx.fillRect(x + 3, y + 3, s - 6, s - 6);
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+            ctx.strokeRect(x + 3.5, y + 3.5, s - 7, s - 7);
+          }
+
+          // Destination tile
           if (cell === 2) {
+            const pulse = 0.8 + 0.2 * Math.sin(time * 4);
             ctx.beginPath();
-            ctx.arc(x + s / 2, y + s / 2, s * 0.28, 0, Math.PI * 2);
+            ctx.arc(x + s / 2, y + s / 2, s * 0.3 * pulse, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(34, 197, 94, 0.25)';
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.arc(x + s / 2, y + s / 2, s * 0.18, 0, Math.PI * 2);
             ctx.fillStyle = '#22c55e';
             ctx.fill();
           }

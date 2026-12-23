@@ -242,7 +242,7 @@ engine.states.register(GameStates.PLAYING, {
     ctx.fillStyle = '#060913';
     ctx.fillRect(0, 0, eng.width, eng.height);
 
-    maze.render(ctx);
+    maze.render(ctx, performance.now() / 1000);
     player.render(ctx);
 
     ctx.fillStyle = '#94a3b8';
@@ -250,9 +250,17 @@ engine.states.register(GameStates.PLAYING, {
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
     ctx.fillText(
-      `Level ${selectedLevel} | Grid: (${player.gridX}, ${player.gridY}) | State: ${player.state} | Esc/P: Pause`,
+      `Level ${selectedLevel} | Grid: (${player.gridX}, ${player.gridY}) | Esc/P: Pause`,
       16,
       16
+    );
+
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = '13px system-ui, sans-serif';
+    ctx.fillText(
+      'Controls: Queue commands below & press Execute, or move with WASD / Arrow Keys.',
+      16,
+      38
     );
   },
 });
