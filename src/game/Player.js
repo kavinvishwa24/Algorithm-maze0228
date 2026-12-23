@@ -47,6 +47,20 @@ export class Player {
   }
 
   /**
+   * Returns true if the tile directly ahead is a wall/locked gate or has a nearby moving obstacle.
+   */
+  isObstacleAhead() {
+    const { dc, dr } = this._facingDelta();
+    const targetCol = this.gridX + dc;
+    const targetRow = this.gridY + dr;
+    if (this.maze.isWall(targetCol, targetRow)) {
+      return true;
+    }
+    const worldPos = this.maze.gridToWorld(targetCol, targetRow);
+    return this.maze.hitsObstacle(worldPos.x, worldPos.y, this.radius);
+  }
+
+  /**
    * Starts a single grid-aligned command ('MOVE', 'LEFT', 'RIGHT', 'JUMP').
    * Returns { valid: boolean, reason?: string }.
    */

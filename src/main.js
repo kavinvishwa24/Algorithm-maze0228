@@ -103,6 +103,8 @@ const CMD_LABELS = {
   LEFT: 'Turn Left',
   RIGHT: 'Turn Right',
   JUMP: 'Jump',
+  IF_OBSTACLE: 'If Obstacle',
+  IF_SWITCH: 'If Switch On',
 };
 
 function renderCommandQueue() {
@@ -319,6 +321,23 @@ engine.states.register(GameStates.PLAYING, {
       execIndex += 1;
       if (execIndex < commandQueue.length) {
         const cmd = commandQueue[execIndex];
+
+        if (cmd === 'IF_OBSTACLE') {
+          const cond = player.isObstacleAhead();
+          setStatus(`Condition [If Obstacle]: ${cond ? 'TRUE (executing next)' : 'FALSE (skipping next)'}`);
+          if (!cond) execIndex += 1;
+          renderCommandQueue();
+          return;
+        }
+
+        if (cmd === 'IF_SWITCH') {
+          const cond = maze.switchesActivated;
+          setStatus(`Condition [If Switch On]: ${cond ? 'TRUE (executing next)' : 'FALSE (skipping next)'}`);
+          if (!cond) execIndex += 1;
+          renderCommandQueue();
+          return;
+        }
+
         const result = player.startCommand(cmd);
         if (!result.valid) {
           isExecuting = false;

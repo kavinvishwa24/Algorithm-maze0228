@@ -379,3 +379,9 @@ body {
   border-color: rgba(248, 113, 113, 0.4);
   color: #fca5a5;
 }
+
+.cmd-cond {
+  background: rgba(168, 85, 247, 0.18);
+  border-color: rgba(192, 132, 252, 0.4);
+  color: #e9d5ff;
+}
