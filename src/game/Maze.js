@@ -1,11 +1,11 @@
 const LEVEL_MAPS = {
   1: [
     [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
-    [1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1],
+    [1, 0, 0, 0, 1, 0, 0, 5, 0, 0, 1],
     [1, 0, 1, 0, 1, 0, 1, 1, 1, 0, 1],
     [1, 0, 1, 0, 0, 0, 0, 0, 1, 0, 1],
     [1, 0, 1, 1, 1, 1, 1, 0, 1, 0, 1],
-    [1, 0, 0, 0, 0, 0, 1, 0, 0, 2, 1],
+    [1, 0, 5, 0, 0, 0, 1, 0, 0, 2, 1],
     [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
   ],
   2: [
@@ -23,8 +23,8 @@ const LEVEL_MAPS = {
 
 const LEVEL_OBSTACLES = {
   2: [
-    { col: 5, row: 5, minCol: 3, maxCol: 8, speed: 2.2, dir: 1 },
-    { col: 13, row: 3, minRow: 1, maxRow: 6, speed: 1.8, dir: 1 },
+    { type: 'orb', col: 5, row: 5, minCol: 3, maxCol: 8, speed: 2.2, dir: 1 },
+    { type: 'barrier', col: 13, row: 3, minRow: 1, maxRow: 6, speed: 1.8, dir: 1 },
   ],
 };
 
@@ -73,6 +73,14 @@ export class Maze {
     if (this.switchesActivated) return false;
     if (this.grid[row]?.[col] === 3) {
       this.switchesActivated = true;
+      return true;
+    }
+    return false;
+  }
+
+  collectStar(col, row) {
+    if (this.grid[row]?.[col] === 5) {
+      this.grid[row][col] = 0;
       return true;
     }
     return false;
@@ -228,6 +236,15 @@ export class Maze {
             ctx.strokeRect(x + 3, y + 3, s - 6, s - 6);
           }
 
+          // Optional collectible star (5)
+          if (cell === 5) {
+            ctx.fillStyle = '#facc15';
+            ctx.font = `bold ${Math.floor(s * 0.55)}px system-ui, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('★', x + s / 2, y + s / 2);
+          }
+
           // Destination tile
           if (cell === 2) {
             const pulse = 0.8 + 0.2 * Math.sin(time * 4);
@@ -245,16 +262,26 @@ export class Maze {
       }
     }
 
-    // Moving obstacles
+    // Moving obstacles & barriers
     for (const obs of this.obstacles) {
       const pos = this.gridToWorld(obs.col, obs.row);
-      ctx.beginPath();
-      ctx.arc(pos.x, pos.y, s * 0.28, 0, Math.PI * 2);
-      ctx.fillStyle = '#ef4444';
-      ctx.fill();
-      ctx.strokeStyle = '#fecaca';
-      ctx.lineWidth = 2;
-      ctx.stroke();
+      if (obs.type === 'barrier') {
+        const bw = s * 0.78;
+        const bh = s * 0.28;
+        ctx.fillStyle = '#f97316';
+        ctx.fillRect(pos.x - bw / 2, pos.y - bh / 2, bw, bh);
+        ctx.strokeStyle = '#ffedd5';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(pos.x - bw / 2, pos.y - bh / 2, bw, bh);
+      } else {
+        ctx.beginPath();
+        ctx.arc(pos.x, pos.y, s * 0.28, 0, Math.PI * 2);
+        ctx.fillStyle = '#ef4444';
+        ctx.fill();
+        ctx.strokeStyle = '#fecaca';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
     }
   }
 }

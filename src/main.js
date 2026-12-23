@@ -56,6 +56,10 @@ const LEVEL_NAMES = {
 };
 
 const PAR_STEPS = { 1: 14, 2: 18, 3: 20, 4: 22 };
+const MAX_SLOTS = { 1: 16, 2: 22, 3: 24, 4: 26 };
+
+let collectedStars = 0;
+let collisionPenalties = 0;
 
 function syncLevelButtons() {
   levelButtons.forEach((btn) => {
@@ -108,7 +112,8 @@ const CMD_LABELS = {
 };
 
 function renderCommandQueue() {
-  instructionCounterEl.textContent = `Instructions: ${commandQueue.length}`;
+  const maxSlots = MAX_SLOTS[selectedLevel] || 20;
+  instructionCounterEl.textContent = `Slots: ${commandQueue.length}/${maxSlots}`;
   commandQueueEl.innerHTML = '';
   if (commandQueue.length === 0) {
     const placeholder = document.createElement('span');
@@ -139,6 +144,12 @@ function clearCommands() {
 cmdButtons.forEach((btn) => {
   btn.addEventListener('click', () => {
     if (isExecuting) return;
+    const maxSlots = MAX_SLOTS[selectedLevel] || 20;
+    if (commandQueue.length >= maxSlots) {
+      audio.playError();
+      setStatus(`Command limit reached (${maxSlots} slots max).`, 'error');
+      return;
+    }
     const cmd = btn.dataset.cmd;
     if (cmd === 'REPEAT') {
       if (commandQueue.length === 0) return;
@@ -241,6 +252,8 @@ engine.states.register(GameStates.MENU, {
 engine.states.register(GameStates.PLAYING, {
   enter({ level = selectedLevel } = {}) {
     selectedLevel = level;
+    collectedStars = 0;
+    collisionPenalties = 0;
     maze = new Maze(selectedLevel);
     maze.updateLayout(engine.width, engine.height);
     player = new Player(maze);
@@ -269,7 +282,14 @@ engine.states.register(GameStates.PLAYING, {
       setStatus('Switch activated! Locked pathways are now open.');
     }
 
+    if (maze.collectStar(player.gridX, player.gridY)) {
+      collectedStars += 1;
+      audio.playClick();
+      setStatus(`Collected optional star! (${collectedStars}★, +250 bonus)`);
+    }
+
     if (maze.hitsObstacle(player.x, player.y, player.radius)) {
+      collisionPenalties += 1;
       isExecuting = false;
       execIndex = -1;
       player.cancelCommand();
@@ -277,7 +297,7 @@ engine.states.register(GameStates.PLAYING, {
       player.gridY = maze.startCell.row;
       player.syncToMaze();
       audio.playError();
-      setStatus('Hit by moving obstacle! Returned to start.', 'error');
+      setStatus(`Hit obstacle! Penalty -150 (Total penalties: ${collisionPenalties})`, 'error');
       renderCommandQueue();
     }
 
@@ -290,7 +310,9 @@ engine.states.register(GameStates.PLAYING, {
       const stepsUsed = Math.max(1, execIndex + 1);
       const par = PAR_STEPS[selectedLevel] || 15;
       const efficiencyBonus = Math.max(0, (par - stepsUsed + 1) * 100);
-      const totalScore = 1000 + efficiencyBonus;
+      const starBonus = collectedStars * 250;
+      const penaltyDeduction = collisionPenalties * 150;
+      const totalScore = Math.max(0, 1000 + efficiencyBonus + starBonus - penaltyDeduction);
       const stars = stepsUsed <= par ? 3 : stepsUsed <= par + 4 ? 2 : 1;
 
       if (selectedLevel >= unlockedLevel && unlockedLevel < 4) {
@@ -309,6 +331,8 @@ engine.states.register(GameStates.PLAYING, {
       completeStatsEl.innerHTML = `
         <div><strong>Instructions Used:</strong> ${stepsUsed} (Par: ${par})</div>
         <div><strong>Efficiency Bonus:</strong> +${efficiencyBonus}</div>
+        <div><strong>Star Bonus (${collectedStars}★):</strong> +${starBonus}</div>
+        <div><strong>Collision Penalties (${collisionPenalties}):</strong> -${penaltyDeduction}</div>
         <div><strong>Total Score:</strong> ${totalScore}</div>
         ${selectedLevel < unlockedLevel ? '<div><strong>Unlocked:</strong> Level ' + (selectedLevel + 1) + '</div>' : ''}
       `;
