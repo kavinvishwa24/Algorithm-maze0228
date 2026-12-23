@@ -25,6 +25,7 @@ const btnCloseSettings = document.getElementById('btn-close-settings');
 const levelButtons = document.querySelectorAll('.level-btn');
 
 const commandHud = document.getElementById('command-hud');
+const execStatusEl = document.getElementById('exec-status');
 const commandQueueEl = document.getElementById('command-queue');
 const cmdButtons = document.querySelectorAll('.cmd-btn[data-cmd]');
 const btnExecute = document.getElementById('btn-execute');
@@ -37,6 +38,15 @@ let player = null;
 const commandQueue = [];
 let isExecuting = false;
 let execIndex = -1;
+let goalReached = false;
+
+function setStatus(text, type = 'info') {
+  execStatusEl.textContent = text;
+  execStatusEl.classList.remove('success', 'error');
+  if (type === 'success' || type === 'error') {
+    execStatusEl.classList.add(type);
+  }
+}
 
 const CMD_LABELS = {
   MOVE: 'Move Forward',
@@ -67,7 +77,9 @@ function clearCommands() {
   commandQueue.length = 0;
   isExecuting = false;
   execIndex = -1;
+  goalReached = false;
   player?.cancelCommand();
+  setStatus('Ready — build your command sequence');
   renderCommandQueue();
 }
 
@@ -194,14 +206,32 @@ engine.states.register(GameStates.PLAYING, {
 
     maze.updateLayout(eng.width, eng.height);
 
-    if (isExecuting && !player.isBusy) {
+    if (!goalReached && maze.isGoal(player.gridX, player.gridY)) {
+      goalReached = true;
+      isExecuting = false;
+      player.cancelCommand();
+      audio.playSuccess();
+      setStatus(`Goal Reached! Execution succeeded in ${execIndex + 1} step(s).`, 'success');
+      renderCommandQueue();
+    }
+
+    if (isExecuting && !player.isBusy && !goalReached) {
       execIndex += 1;
       if (execIndex < commandQueue.length) {
-        player.startCommand(commandQueue[execIndex]);
+        const cmd = commandQueue[execIndex];
+        const result = player.startCommand(cmd);
+        if (!result.valid) {
+          isExecuting = false;
+          audio.playError();
+          setStatus(`Invalid instruction [${execIndex + 1}]: ${result.reason}`, 'error');
+        } else {
+          setStatus(`Executing [${execIndex + 1}/${commandQueue.length}]: ${CMD_LABELS[cmd] || cmd}`);
+        }
         renderCommandQueue();
       } else {
         isExecuting = false;
         execIndex = -1;
+        setStatus('Sequence complete — goal not reached yet.');
         renderCommandQueue();
       }
     }

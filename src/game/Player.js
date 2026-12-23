@@ -48,17 +48,18 @@ export class Player {
 
   /**
    * Starts a single grid-aligned command ('MOVE', 'LEFT', 'RIGHT', 'JUMP').
+   * Returns { valid: boolean, reason?: string }.
    */
   startCommand(cmd) {
     if (cmd === 'LEFT') {
       this.turnLeft();
       this.activeStep = { type: 'TURN', elapsed: 0, duration: 0.18 };
-      return;
+      return { valid: true };
     }
     if (cmd === 'RIGHT') {
       this.turnRight();
       this.activeStep = { type: 'TURN', elapsed: 0, duration: 0.18 };
-      return;
+      return { valid: true };
     }
 
     const { dc, dr } = this._facingDelta();
@@ -68,8 +69,11 @@ export class Player {
 
     // Prevent moving or landing into a wall
     if (this.maze.isWall(targetCol, targetRow)) {
-      this.activeStep = { type: 'BLOCKED', elapsed: 0, duration: 0.2 };
-      return;
+      this.activeStep = null;
+      return {
+        valid: false,
+        reason: `${cmd === 'JUMP' ? 'Jump' : 'Move Forward'} blocked by wall at (${targetCol}, ${targetRow})`,
+      };
     }
 
     const from = { x: this.x, y: this.y };
@@ -81,6 +85,7 @@ export class Player {
       elapsed: 0,
       duration: cmd === 'JUMP' ? 0.38 : 0.26,
     };
+    return { valid: true };
   }
 
   cancelCommand() {
